@@ -1,4 +1,5 @@
 import type { Filters } from "@/lib/validation";
+import type { TransactionType } from "@/generated/prisma/enums";
 
 const vnd = new Intl.NumberFormat('vi-VN', {
   style: 'currency',
@@ -46,4 +47,53 @@ export function crossedMilestones(
 ): number[] {
   return MILESTONES.filter(
     (m) => prev < m && next >= m);
+}
+
+export type MonthlySummary = {
+  monthKey: string; // Ví dụ: "2026-11"
+  label: string;    // Ví dụ: "T11/26"
+  income: number;
+  expense: number;
+  trend: number;    // Bằng expense, tách key riêng cho đường xu hướng
+};
+
+export function summarizeLastMonths(
+  transactions: Array<{
+    date: Date;
+    type: TransactionType;
+    amount: number;
+  }>,
+  monthsCount = 6,
+  now = new Date(),
+): MonthlySummary[] {
+  const buckets = new Map<string, MonthlySummary>();
+
+  for (let i = monthsCount - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const shortYear = String(d.getFullYear()).slice(-2);
+    buckets.set(key, {
+      monthKey: key,
+      label: `T${d.getMonth() + 1}/${shortYear}`,
+      income: 0,
+      expense: 0,
+      trend: 0,
+    });
+  }
+
+  for (const t of transactions) {
+    const d = new Date(t.date);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const bucket = buckets.get(key);
+    if (!bucket) continue;
+
+    if (t.type === "INCOME") {
+      bucket.income += t.amount;
+    } else {
+      bucket.expense += t.amount;
+      bucket.trend = bucket.expense;
+    }
+  }
+
+  return Array.from(buckets.values());
 }

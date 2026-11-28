@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/dal";
-import { formatVND } from "@/lib/finance";
+import { formatVND, summarizeLastMonths } from "@/lib/finance";
 import { ExpensePieChart } from "./expense-pie-chart";
 import { WishlistProgress } from "./wishlist-progress";
+import { MonthlyComparisonChart } from "./monthly-comparison-chart";
 import { SignOutButton } from "../transactions/sign-out-button";
 import { MilestoneNotifier } from "@/components/ui/milestone-notifier";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -14,34 +15,50 @@ export default async function DashboardPage() {
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const startOfSixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
 
-  const [monthlyExpenses, totalIncome, totalExpense, wishlistItems] =
-    await Promise.all([
-      prisma.transaction.groupBy({
-        by: ["category"],
-        _sum: { amount: true },
-        where: {
-          userId: user.id,
-          type: "EXPENSE",
-          date: {
-            gte: startOfMonth,
-            lt: startOfNextMonth,
-          },
+  const [
+    monthlyExpenses,
+    totalIncome,
+    totalExpense,
+    wishlistItems,
+    recentTransactions,
+  ] = await Promise.all([
+    prisma.transaction.groupBy({
+      by: ["category"],
+      _sum: { amount: true },
+      where: {
+        userId: user.id,
+        type: "EXPENSE",
+        date: {
+          gte: startOfMonth,
+          lt: startOfNextMonth,
         },
-      }),
-      prisma.transaction.aggregate({
-        _sum: { amount: true },
-        where: { userId: user.id, type: "INCOME" },
-      }),
-      prisma.transaction.aggregate({
-        _sum: { amount: true },
-        where: { userId: user.id, type: "EXPENSE" },
-      }),
-      prisma.wishlistItem.findMany({
-        where: { userId: user.id },
-        orderBy: [{ priority: "desc" }, { cost: "asc" }],
-      }),
-    ]);
+      },
+    }),
+    prisma.transaction.aggregate({
+      _sum: { amount: true },
+      where: { userId: user.id, type: "INCOME" },
+    }),
+    prisma.transaction.aggregate({
+      _sum: { amount: true },
+      where: { userId: user.id, type: "EXPENSE" },
+    }),
+    prisma.wishlistItem.findMany({
+      where: { userId: user.id },
+      orderBy: [{ priority: "desc" }, { cost: "asc" }],
+    }),
+    prisma.transaction.findMany({
+      select: { date: true, type: true, amount: true },
+      where: {
+        userId: user.id,
+        date: {
+          gte: startOfSixMonthsAgo,
+          lt: startOfNextMonth,
+        },
+      },
+    }),
+  ]);
 
   const income = totalIncome._sum.amount ?? 0;
   const expense = totalExpense._sum.amount ?? 0;
@@ -56,6 +73,8 @@ export default async function DashboardPage() {
     (sum, item) => sum + item.amount,
     0,
   );
+
+  const monthlyComparisonData = summarizeLastMonths(recentTransactions, 6, now);
 
   return (
     <main className="min-h-screen bg-zinc-50 px-4 py-8 text-zinc-900 transition-colors dark:bg-zinc-950 dark:text-zinc-100 sm:px-6 lg:px-8">
@@ -147,6 +166,9 @@ export default async function DashboardPage() {
           <ExpensePieChart data={expenseChartData} />
           <WishlistProgress items={wishlistItems} balance={balance} />
         </section>
+
+        {/* Báo cáo so sánh 6 tháng & Xu hướng chi tiêu */}
+        <MonthlyComparisonChart data={monthlyComparisonData} />
       </div>
     </main>
   );
