@@ -2,7 +2,7 @@
 
 **Finance Planner** là ứng dụng web quản lý thu chi cá nhân, hỗ trợ theo dõi dòng tiền theo danh mục, thiết lập hạn mức ngân sách hằng tháng và tích lũy mục tiêu mua sắm (Wishlist). Ứng dụng cung cấp bảng điều khiển trực quan với biểu đồ phân bổ chi tiêu, xu hướng thu – chi 6 tháng gần nhất cùng hệ thống cảnh báo tự động khi chạm các mốc tiết kiệm hoặc vượt ngưỡng ngân sách.
 
-- **Link Production:** https://finance-planner-thienlam23130146.vercel.app
+- **Link Production:** https://finance-planner-ten-omega.vercel.app/
 - **Tài khoản Demo:**
   - **Email:** `maclian.me@gmail.com` 
   - **Mật khẩu:** `1234567890` 
