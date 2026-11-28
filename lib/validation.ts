@@ -89,3 +89,16 @@ export const wishlistSchema = z.object({
     .positive({ error: "Giá phải lớn hơn 0" }),
   priority: z.enum(Priority, { error: "Chọn mức ưu tiên" }),
 });
+
+export const budgetSchema = z.object({
+  category: z.enum(["FOOD", "TRANSPORT", "SALARY", "OTHER"]),
+  limit: z.coerce
+    .number()
+    .int("Hạn mức phải là số nguyên")
+    .positive("Hạn mức phải lớn hơn 0"),
+});
+
+export type BudgetFormState = {
+  error?: string;
+  success?: boolean;
+};

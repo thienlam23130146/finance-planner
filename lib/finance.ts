@@ -1,5 +1,5 @@
 import type { Filters } from "@/lib/validation";
-import type { TransactionType } from "@/generated/prisma/enums";
+import type { TransactionType, Category} from "@/generated/prisma/enums";
 
 const vnd = new Intl.NumberFormat('vi-VN', {
   style: 'currency',
@@ -96,4 +96,43 @@ export function summarizeLastMonths(
   }
 
   return Array.from(buckets.values());
+}
+
+export const BUDGET_THRESHOLDS = [80, 100] as const;
+
+export type BudgetStatusItem = {
+  id: string;
+  category: Category;
+  limit: number;
+  spent: number;
+  percent: number;
+};
+
+export type BudgetAlert = {
+  category: Category;
+  threshold: 80 | 100;
+  spent: number;
+  limit: number;
+  percent: number;
+};
+
+export function getBudgetAlerts(items: BudgetStatusItem[]): BudgetAlert[] {
+  const alerts: BudgetAlert[] = [];
+
+  for (const item of items) {
+    if (item.limit <= 0) continue;
+    for (const threshold of BUDGET_THRESHOLDS) {
+      if (item.percent >= threshold) {
+        alerts.push({
+          category: item.category,
+          threshold,
+          spent: item.spent,
+          limit: item.limit,
+          percent: item.percent,
+        });
+      }
+    }
+  }
+
+  return alerts;
 }

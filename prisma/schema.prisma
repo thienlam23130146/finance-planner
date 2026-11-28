@@ -18,12 +18,25 @@ model User {
   name          String
   transactions  Transaction[]
   wishlist      WishlistItem[]
+  budgets       CategoryBudget[]
   emailVerified Boolean        @default(false)
   image         String?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @default(now()) @updatedAt
   sessions      Session[]
   accounts      Account[]
+}
+
+model CategoryBudget {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category  Category
+  limit     Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, category])
 }
 
 enum TransactionType {
@@ -115,3 +128,4 @@ model Verification {
   @@index([identifier])
   @@map("verification")
 }
+
