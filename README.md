@@ -51,49 +51,49 @@
 - Một cơ sở dữ liệu **PostgreSQL** (local hoặc Neon Serverless Postgres).
 - Tạo file .env như mẫu .env.example trong code
 
-# 3. Chạy migration để tạo bảng và sinh Prisma Client
+### 2. Chạy migration để tạo bảng và sinh Prisma Client
 npx prisma migrate dev
 
-# 4. Nạp dữ liệu mẫu (tài khoản demo & giao dịch mẫu)
+### 3. Nạp dữ liệu mẫu (tài khoản demo & giao dịch mẫu)
 npx prisma db seed
 
-# 5. Khởi động server phát triển ở cổng 3000
+### 4. Khởi động server phát triển ở cổng 3000
 npm run dev
 
 ---
 
 ## Các tính nay hiện hành
 
-[x] Xác thực & hồ sơ
+- [x] Xác thực & hồ sơ
 - Đăng ký/đăng nhập bằng email + mật khẩu và bằng GitHub (Better Auth).
 - Hiển thị tên người dùng, nút đăng xuất.
 - Mọi dữ liệu thuộc về một người dùng; kiểm tra phía server trong từng page, ServerAction, Route Handler.
 
-[x] Quản lý giao dịch (CRUD)
+- [x] Quản lý giao dịch (CRUD)
 - Thêm, xem, sửa, xoá giao dịch.
 - Mỗi giao dịch có: số tiền (VND, số nguyên dương), mô tả (1–120 ký tự), loại (Thunhập/Chi tiêu), danh mục (Ăn uống, Di chuyển, Giải trí, Mua sắm, Hoá đơn, Lương,Đầu tư, Khác), ngày.
 - Validate bằng Zod phía server; lỗi hiển thị dưới từng ô; thông báo thành công/thất bại.
 
-[x] Quản lý wishlist (CRUD)
+- [x] Quản lý wishlist (CRUD)
 - Thêm, xem, sửa, xoá món đồ mong muốn.
 - Mỗi món có: tên, giá (VND), mức ưu tiên (Thấp/Trung bình/Cao)
 - Thanh tiến độ = số dư ÷ giá × 100%, giới hạn trong 0–100% (số dư âm → 0%).
 
-[x] Dashboard & biểu đồ
+- [x] Dashboard & biểu đồ
 - Số dư hiện tại nổi bật = Tổng thu − Tổng chi.
 - Biểu đồ tròn tỉ lệ chi tiêu theo danh mục trong tháng hiện tại (shadcn Chart) kèm bảngsố liệu thay thế cho trình đọc màn hình.
 - Tiến độ các món wishlist.
 
-[x] Lọc & tìm kiếm
+- [x] Lọc & tìm kiếm
 - Lọc theo thời gian: Tháng này / Tháng trước / Tất cả.
 - Lọc theo danh mục và theo loại (Thu/Chi).
 - Trạng thái lọc nằm trên URL (chia sẻ được link), lọc phía server.
 
-[x] Thông báo mốc tiết kiệm
+- [x] Thông báo mốc tiết kiệm
 - Khi số dư vượt 50%, 75%, 100% giá của một món wishlist → toast chúc mừng (ví dụ:“Bạn đã tiết kiệm được 50% cho chiếc laptop mới!”).
 - Không lặp lại thông báo cho mốc đã báo.
 - Logic xác định mốc là hàm thuần có unit test.
 
 ## Tính năng mở rộng
-[x] Ngân sách theo danh mục mỗi tháng + cảnh báo khi vượt 80%/100%.
-[x] Báo cáo so sánh các tháng (biểu đồ cột) và xu hướng chi tiêu.
+- [x] Ngân sách theo danh mục mỗi tháng + cảnh báo khi vượt 80%/100%.
+- [x] Báo cáo so sánh các tháng (biểu đồ cột) và xu hướng chi tiêu.
