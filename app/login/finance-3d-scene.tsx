@@ -3,31 +3,126 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
-function createRoundedCardGeometry(width: number, height: number, radius: number, depth: number) {
-  const shape = new THREE.Shape();
-  const x = -width / 2;
-  const y = -height / 2;
+// Tạo texture hạt tròn mịn để các chấm bụi không bị vuông góc cạnh
+function createDotTexture(): THREE.CanvasTexture {
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
 
-  shape.moveTo(x + radius, y);
-  shape.lineTo(x + width - radius, y);
-  shape.quadraticCurveTo(x + width, y, x + width, y + radius);
-  shape.lineTo(x + width, y + height - radius);
-  shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-  shape.lineTo(x + radius, y + height);
-  shape.quadraticCurveTo(x, y + height, x, y + height - radius);
-  shape.lineTo(x, y + radius);
-  shape.quadraticCurveTo(x, y, x + radius, y);
+  const ctx = canvas.getContext("2d")!;
+  const half = size / 2;
+  const gradient = ctx.createRadialGradient(half, half, 0, half, half, half);
+  gradient.addColorStop(0, "rgba(255, 255, 255, 1)");
+  gradient.addColorStop(0.45, "rgba(255, 255, 255, 0.85)");
+  gradient.addColorStop(1, "rgba(255, 255, 255, 0)");
 
-  const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: true,
-    bevelSegments: 4,
-    steps: 1,
-    bevelSize: 0.03,
-    bevelThickness: 0.03,
-  });
-  geometry.center();
-  return geometry;
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  return texture;
+}
+
+// Tạo đám mây điểm cho hình chữ nhật bo góc (thẻ & chip)
+function createRoundedRectPoints(
+  width: number,
+  height: number,
+  radius: number,
+  density = 0.065,
+  fillInterior = true,
+): Float32Array {
+  const positions: number[] = [];
+  const hw = width / 2;
+  const hh = height / 2;
+
+  const isInsideRoundedRect = (x: number, y: number) => {
+    const dx = Math.max(Math.abs(x) - (hw - radius), 0);
+    const dy = Math.max(Math.abs(y) - (hh - radius), 0);
+    return dx * dx + dy * dy <= radius * radius;
+  };
+
+  // 1. Viền dày tạo khung thẻ sắc nét
+  const perimeterSteps = Math.floor((2 * (width + height)) / (density * 0.45));
+  for (let i = 0; i < perimeterSteps; i++) {
+    const t = (i / perimeterSteps) * Math.PI * 2;
+    // Chiếu tia từ tâm ra biên hình chữ nhật bo góc
+    const cos = Math.cos(t);
+    const sin = Math.sin(t);
+    let r = 0;
+    while (r < Math.hypot(hw, hh) && isInsideRoundedRect(cos * r, sin * r)) {
+      r += 0.01;
+    }
+    for (const zLayer of [-0.04, 0.04]) {
+      positions.push(
+        cos * r + (Math.random() - 0.5) * 0.015,
+        sin * r + (Math.random() - 0.5) * 0.015,
+        zLayer + (Math.random() - 0.5) * 0.02,
+      );
+    }
+  }
+
+  // 2. Các hạt bụi mịn phủ bề mặt thẻ
+  if (fillInterior) {
+    for (let x = -hw; x <= hw; x += density) {
+      for (let y = -hh; y <= hh; y += density) {
+        if (isInsideRoundedRect(x, y) && Math.random() > 0.25) {
+          positions.push(
+            x + (Math.random() - 0.5) * 0.025,
+            y + (Math.random() - 0.5) * 0.025,
+            (Math.random() - 0.5) * 0.07,
+          );
+        }
+      }
+    }
+  }
+
+  return new Float32Array(positions);
+}
+
+// Tạo đám mây điểm cho khối hộp (cột biểu đồ tăng trưởng)
+function createBoxPoints(
+  w: number,
+  h: number,
+  d: number,
+  count: number,
+): Float32Array {
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const face = Math.floor(Math.random() * 6);
+    let x = (Math.random() - 0.5) * w;
+    let y = (Math.random() - 0.5) * h;
+    let z = (Math.random() - 0.5) * d;
+
+    if (face === 0) x = w / 2;
+    else if (face === 1) x = -w / 2;
+    else if (face === 2) y = h / 2;
+    else if (face === 3) y = -h / 2;
+    else if (face === 4) z = d / 2;
+    else z = -d / 2;
+
+    positions[i * 3] = x;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = z;
+  }
+  return positions;
+}
+
+// Tạo đám mây điểm cho khối bát diện (viên pha lê Wishlist)
+function createOctahedronPoints(radius: number, count: number): Float32Array {
+  const geo = new THREE.OctahedronGeometry(radius, 3);
+  const posAttr = geo.attributes.position;
+  const positions = new Float32Array(count * 3);
+
+  for (let i = 0; i < count; i++) {
+    const idx = Math.floor(Math.random() * posAttr.count);
+    const scale = 0.85 + Math.random() * 0.2;
+    positions[i * 3] = posAttr.getX(idx) * scale;
+    positions[i * 3 + 1] = posAttr.getY(idx) * scale;
+    positions[i * 3 + 2] = posAttr.getZ(idx) * scale;
+  }
+  geo.dispose();
+  return positions;
 }
 
 export function Finance3DScene() {
@@ -37,7 +132,6 @@ export function Finance3DScene() {
     const container = containerRef.current;
     if (!container) return;
 
-    // 1. Khởi tạo Scene, Camera, Renderer nền trong suốt
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
       42,
@@ -45,128 +139,137 @@ export function Finance3DScene() {
       0.1,
       100,
     );
-    camera.position.set(0, 0.4, 7.2);
+    camera.position.set(0, 0.3, 7.2);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.2;
     container.appendChild(renderer.domElement);
 
-    // 2. Hệ thống ánh sáng Emerald & Vàng ấm
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.1);
-    scene.add(ambientLight);
+    const dotTexture = createDotTexture();
+    const disposables: Array<{ dispose: () => void }> = [dotTexture];
 
-    const mainLight = new THREE.DirectionalLight(0x10b981, 3.2);
-    mainLight.position.set(4, 6, 5);
-    scene.add(mainLight);
+    const makePointsMaterial = (color: number, size: number, opacity = 0.9) => {
+      const mat = new THREE.PointsMaterial({
+        color,
+        size,
+        map: dotTexture,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        sizeAttenuation: true,
+      });
+      disposables.push(mat);
+      return mat;
+    };
 
-    const warmLight = new THREE.PointLight(0xf59e0b, 4.5, 15);
-    warmLight.position.set(-4, -2, 4);
-    scene.add(warmLight);
-
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.8);
-    rimLight.position.set(-5, 4, -4);
-    scene.add(rimLight);
-
-    // Nhóm tổng để xoay theo chuột
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
 
-    // 3. Thẻ tài chính 3D trung tâm
+    // 1. Thẻ tài chính dạng bụi chấm ngọc lục bảo
     const cardGroup = new THREE.Group();
     cardGroup.rotation.set(-0.18, 0.32, 0.08);
     rootGroup.add(cardGroup);
 
-    const cardGeo = createRoundedCardGeometry(3.4, 2.1, 0.22, 0.08);
-    const cardMat = new THREE.MeshPhysicalMaterial({
-      color: 0x064e3b,
-      emissive: 0x022c22,
-      metalness: 0.35,
-      roughness: 0.2,
-      clearcoat: 1,
-      clearcoatRoughness: 0.12,
-    });
-    const cardMesh = new THREE.Mesh(cardGeo, cardMat);
-    cardGroup.add(cardMesh);
+    const cardGeo = new THREE.BufferGeometry();
+    cardGeo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(createRoundedRectPoints(3.4, 2.1, 0.24, 0.075, true), 3),
+    );
+    disposables.push(cardGeo);
+    const cardPoints = new THREE.Points(
+      cardGeo,
+      makePointsMaterial(0x10b981, 0.055, 0.92),
+    );
+    cardGroup.add(cardPoints);
 
-    // Viền phát sáng quanh thẻ
-    const edgesGeo = new THREE.EdgesGeometry(cardGeo, 15);
-    const edgesMat = new THREE.LineBasicMaterial({
-      color: 0x34d399,
-      transparent: true,
-      opacity: 0.55,
-    });
-    cardMesh.add(new THREE.LineSegments(edgesGeo, edgesMat));
+    // Chip vàng dạng chấm mịn
+    const chipGeo = new THREE.BufferGeometry();
+    chipGeo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(createRoundedRectPoints(0.5, 0.38, 0.06, 0.032, true), 3),
+    );
+    disposables.push(chipGeo);
+    const chipPoints = new THREE.Points(
+      chipGeo,
+      makePointsMaterial(0xf59e0b, 0.05, 0.95),
+    );
+    chipPoints.position.set(-1.05, 0.28, 0.08);
+    cardGroup.add(chipPoints);
 
-    // Chip vàng trên thẻ
-    const chipGeo = createRoundedCardGeometry(0.48, 0.36, 0.06, 0.02);
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xfbbf24,
-      metalness: 0.85,
-      roughness: 0.2,
-    });
-    const chipMesh = new THREE.Mesh(chipGeo, goldMat);
-    chipMesh.position.set(-1.05, 0.25, 0.07);
-    cardGroup.add(chipMesh);
-
-    // 3 cột biểu đồ tăng trưởng nổi 3D gắn trên góc thẻ
-    const barHeights = [0.35, 0.6, 0.9];
-    const barColors = [0x34d399, 0x10b981, 0xfbbf24];
+    // 3 cột biểu đồ tăng trưởng 3D dạng hạt
+    const barHeights = [0.38, 0.65, 0.98];
+    const barColors = [0x34d399, 0x10b981, 0xf59e0b];
     barHeights.forEach((h, idx) => {
-      const barGeo = new THREE.BoxGeometry(0.24, h, 0.16);
-      const barMat = new THREE.MeshStandardMaterial({
-        color: barColors[idx],
-        metalness: 0.3,
-        roughness: 0.25,
-      });
-      const bar = new THREE.Mesh(barGeo, barMat);
-      bar.position.set(0.65 + idx * 0.34, -0.55 + h / 2, 0.14);
-      cardGroup.add(bar);
+      const barGeo = new THREE.BufferGeometry();
+      barGeo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(createBoxPoints(0.24, h, 0.18, 160 + idx * 70), 3),
+      );
+      disposables.push(barGeo);
+      const barPoints = new THREE.Points(
+        barGeo,
+        makePointsMaterial(barColors[idx], 0.052, 0.95),
+      );
+      barPoints.position.set(0.62 + idx * 0.35, -0.55 + h / 2, 0.16);
+      cardGroup.add(barPoints);
     });
 
-    // 4. Vòng quỹ đạo & Các đồng xu + Kim cương Wishlist bay quanh
+    // 2. Dải bụi quỹ đạo xoáy quanh thẻ
     const orbitGroup = new THREE.Group();
-    orbitGroup.rotation.set(0.45, -0.2, 0.25);
+    orbitGroup.rotation.set(0.48, -0.22, 0.24);
     rootGroup.add(orbitGroup);
 
-    const ringGeo = new THREE.TorusGeometry(2.65, 0.015, 16, 120);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0x10b981,
-      transparent: true,
-      opacity: 0.35,
-    });
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    orbitGroup.add(ringMesh);
-
-    const coinGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.07, 32);
-    coinGeo.rotateX(Math.PI / 2);
-
-    const orbitItems: Array<{ mesh: THREE.Mesh; angle: number; radius: number; speed: number }> = [];
-    for (let i = 0; i < 5; i++) {
-      const coin = new THREE.Mesh(coinGeo, goldMat);
-      const angle = (i / 5) * Math.PI * 2;
-      orbitGroup.add(coin);
-      orbitItems.push({ mesh: coin, angle, radius: 2.65, speed: 0.55 });
+    const orbitCount = 650;
+    const orbitPos = new Float32Array(orbitCount * 3);
+    for (let i = 0; i < orbitCount; i++) {
+      const angle = (i / orbitCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
+      const radius = 2.55 + (Math.random() - 0.5) * 0.38;
+      orbitPos[i * 3] = Math.cos(angle) * radius;
+      orbitPos[i * 3 + 1] = Math.sin(angle) * radius;
+      orbitPos[i * 3 + 2] = (Math.random() - 0.5) * 0.24;
     }
+    const orbitGeo = new THREE.BufferGeometry();
+    orbitGeo.setAttribute("position", new THREE.BufferAttribute(orbitPos, 3));
+    disposables.push(orbitGeo);
+    const orbitPoints = new THREE.Points(
+      orbitGeo,
+      makePointsMaterial(0xf59e0b, 0.048, 0.8),
+    );
+    orbitGroup.add(orbitPoints);
 
-    // Viên pha lê (mục tiêu Wishlist) bay lơ lửng phía trên
-    const gemGeo = new THREE.OctahedronGeometry(0.36, 0);
-    const gemMat = new THREE.MeshPhysicalMaterial({
-      color: 0x34d399,
-      emissive: 0x059669,
-      emissiveIntensity: 0.4,
-      metalness: 0.1,
-      roughness: 0.05,
-      transmission: 0.6,
-      thickness: 0.5,
-    });
-    const gemMesh = new THREE.Mesh(gemGeo, gemMat);
-    gemMesh.position.set(1.85, 1.55, 0.6);
-    rootGroup.add(gemMesh);
+    // 3. Viên pha lê Wishlist dạng hạt lơ lửng phía trên
+    const gemGeo = new THREE.BufferGeometry();
+    gemGeo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(createOctahedronPoints(0.42, 340), 3),
+    );
+    disposables.push(gemGeo);
+    const gemPoints = new THREE.Points(
+      gemGeo,
+      makePointsMaterial(0x059669, 0.055, 0.95),
+    );
+    gemPoints.position.set(1.85, 1.55, 0.55);
+    rootGroup.add(gemPoints);
 
-    // 5. Tương tác chuột mượt (Parallax)
+    // 4. Bụi không gian bay lơ lửng xung quanh
+    const dustCount = 220;
+    const dustPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustPos[i * 3] = (Math.random() - 0.5) * 7.5;
+      dustPos[i * 3 + 1] = (Math.random() - 0.5) * 5.5;
+      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 4.0;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+    disposables.push(dustGeo);
+    const dustPoints = new THREE.Points(
+      dustGeo,
+      makePointsMaterial(0x34d399, 0.042, 0.55),
+    );
+    rootGroup.add(dustPoints);
+
+    // 5. Tương tác chuột mượt
     let targetX = 0;
     let targetY = 0;
 
@@ -186,7 +289,6 @@ export function Finance3DScene() {
     container.addEventListener("pointermove", handlePointerMove);
     container.addEventListener("pointerleave", handlePointerLeave);
 
-    // 6. Tự động co giãn khi đổi kích thước màn hình
     const resizeObserver = new ResizeObserver(() => {
       if (!container) return;
       const { clientWidth, clientHeight } = container;
@@ -197,7 +299,7 @@ export function Finance3DScene() {
     });
     resizeObserver.observe(container);
 
-    // 7. Vòng lặp Animation
+    // 6. Vòng lặp Animation
     let frameId = 0;
     const clock = new THREE.Clock();
 
@@ -205,23 +307,15 @@ export function Finance3DScene() {
       frameId = requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
 
-      // Hiệu ứng trôi nổi nhẹ cho thẻ chính & pha lê
-      cardGroup.position.y = Math.sin(elapsed * 1.6) * 0.12;
-      gemMesh.position.y = 1.55 + Math.cos(elapsed * 2.1) * 0.16;
-      gemMesh.rotation.y = elapsed * 1.1;
+      cardGroup.position.y = Math.sin(elapsed * 1.5) * 0.12;
+      gemPoints.position.y = 1.55 + Math.cos(elapsed * 2.0) * 0.15;
+      gemPoints.rotation.y = elapsed * 0.9;
 
-      // Đồng xu xoay quanh quỹ đạo
-      for (const item of orbitItems) {
-        const a = item.angle + elapsed * item.speed;
-        item.mesh.position.set(
-          Math.cos(a) * item.radius,
-          Math.sin(a) * item.radius,
-          Math.sin(a * 2) * 0.25,
-        );
-        item.mesh.rotation.y = elapsed * 2.5 + item.angle;
-      }
+      // Dải bụi quỹ đạo và bụi không gian xoay chậm
+      orbitPoints.rotation.z = elapsed * 0.35;
+      dustPoints.rotation.y = elapsed * 0.08;
+      dustPoints.position.y = Math.sin(elapsed * 0.7) * 0.08;
 
-      // Nội suy góc xoay theo chuột
       rootGroup.rotation.x += (targetX - rootGroup.rotation.x) * 0.06;
       rootGroup.rotation.y += (targetY - rootGroup.rotation.y) * 0.06;
 
@@ -229,24 +323,13 @@ export function Finance3DScene() {
     }
     animate();
 
-    // Dọn dẹp bộ nhớ WebGL khi rời trang
     return () => {
       cancelAnimationFrame(frameId);
       resizeObserver.disconnect();
       container.removeEventListener("pointermove", handlePointerMove);
       container.removeEventListener("pointerleave", handlePointerLeave);
       renderer.dispose();
-      cardGeo.dispose();
-      cardMat.dispose();
-      edgesGeo.dispose();
-      edgesMat.dispose();
-      chipGeo.dispose();
-      goldMat.dispose();
-      ringGeo.dispose();
-      ringMat.dispose();
-      coinGeo.dispose();
-      gemGeo.dispose();
-      gemMat.dispose();
+      for (const item of disposables) item.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
@@ -257,11 +340,11 @@ export function Finance3DScene() {
     <div className="relative flex h-[500px] w-full flex-col items-center justify-center">
       <div
         ref={containerRef}
-        aria-label="Mô hình 3D quản lý tài chính và mục tiêu tiết kiệm"
+        aria-label="Mô hình 3D dạng hạt bụi quản lý tài chính"
         className="h-full w-full cursor-grab active:cursor-grabbing"
       />
       <p className="pointer-events-none -mt-6 rounded-full border border-zinc-200/80 bg-white/80 px-3.5 py-1 text-xs font-medium text-zinc-500 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-400">
-        Kiểm soát chi tiêu trong tầm tay
+        Di chuyển chuột để tương tác với mô hình 3D
       </p>
     </div>
   );
