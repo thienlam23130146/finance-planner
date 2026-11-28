@@ -86,7 +86,7 @@ export default async function BudgetsPage() {
               href="/dashboard"
               className="rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              Dashboard
+              Tài chính
             </Link>
             <Link
               href="/transactions"
@@ -98,7 +98,7 @@ export default async function BudgetsPage() {
               href="/wishlist"
               className="rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              Wishlist
+              Danh sách 
             </Link>
             <div className="[&_button]:rounded-lg [&_button]:border [&_button]:border-zinc-300 [&_button]:bg-zinc-50 [&_button]:px-3 [&_button]:py-1.5 [&_button]:text-xs [&_button]:font-medium [&_button]:text-zinc-700 [&_button]:transition hover:[&_button]:border-red-500/40 hover:[&_button]:bg-red-500/10 hover:[&_button]:text-red-600 dark:[&_button]:border-zinc-700 dark:[&_button]:bg-zinc-950 dark:[&_button]:text-zinc-300 dark:hover:[&_button]:text-red-400">
               <SignOutButton />

@@ -67,11 +67,18 @@ export default async function WishlistPage() {
           </div>
 
           <nav className="flex flex-wrap items-center gap-2">
+            <Link 
+              href="/budgets"
+              className="rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              Ngân sách
+            </Link>
+
             <Link
               href="/dashboard"
               className="rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              Dashboard
+              Tài chính
             </Link>
             <Link
               href="/transactions"
