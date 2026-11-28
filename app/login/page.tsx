@@ -4,6 +4,7 @@ import { useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { Finance3DScene } from "./finance-3d-scene";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -62,84 +63,8 @@ export default function LoginPage() {
 
       <div className="relative z-10 grid w-full max-w-5xl items-center gap-10 lg:grid-cols-12">
         {/* Cột trái (7/12): Giới thiệu & Thẻ mô phỏng trực quan */}
-        <section className="hidden space-y-6 lg:col-span-7 lg:block">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            Quản lý tài chính cá nhân thông minh
-          </div>
-
-          <div className="space-y-3">
-            <h2 className="text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
-              Kiểm soát dòng tiền,{" "}
-              <span className="text-emerald-600 dark:text-emerald-400">
-                chạm đích Wishlist
-              </span>
-            </h2>
-            <p className="max-w-lg text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Ghi chép thu chi hằng ngày, theo dõi tỷ lệ phân bổ ngân sách qua
-              biểu đồ trực quan và nhận thông báo tự động ngay khi số dư đạt mốc
-              tiết kiệm.
-            </p>
-          </div>
-
-          {/* Thẻ xem trước giao diện Dashboard thu nhỏ */}
-          <div className="grid max-w-lg gap-3 rounded-2xl border border-zinc-200 bg-white/90 p-5 shadow-sm backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/70">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                  Số dư khả dụng mẫu
-                </p>
-                <p className="mt-0.5 text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                  12.500.000 ₫
-                </p>
-              </div>
-              <span className="rounded-lg bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                +18% tháng này
-              </span>
-            </div>
-
-            <div className="space-y-1.5 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-              <div className="flex justify-between text-xs">
-                <span className="font-medium text-zinc-700 dark:text-zinc-300">
-                  Mục tiêu Wishlist · Tai nghe chống ồn
-                </span>
-                <span className="tabular-nums text-zinc-500 dark:text-zinc-400">
-                  75%
-                </span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-                <div className="h-full w-3/4 rounded-full bg-emerald-500" />
-              </div>
-            </div>
-          </div>
-
-          {/* 3 điểm nổi bật */}
-          <div className="grid max-w-lg grid-cols-3 gap-3 text-xs">
-            <div className="rounded-xl border border-zinc-200 bg-white/70 p-3 dark:border-zinc-800/80 dark:bg-zinc-900/50">
-              <p className="font-semibold text-zinc-900 dark:text-zinc-100">
-                Thu &amp; Chi
-              </p>
-              <p className="mt-0.5 text-zinc-500 dark:text-zinc-400">
-                Lọc nhanh theo tháng, danh mục
-              </p>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-white/70 p-3 dark:border-zinc-800/80 dark:bg-zinc-900/50">
-              <p className="font-semibold text-zinc-900 dark:text-zinc-100">
-                Biểu đồ tròn
-              </p>
-              <p className="mt-0.5 text-zinc-500 dark:text-zinc-400">
-                Trực quan hóa chi tiêu hàng tháng
-              </p>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-white/70 p-3 dark:border-zinc-800/80 dark:bg-zinc-900/50">
-              <p className="font-semibold text-zinc-900 dark:text-zinc-100">
-                Mốc 50–100%
-              </p>
-              <p className="mt-0.5 text-zinc-500 dark:text-zinc-400">
-                Thông báo tiến độ mua sắm
-              </p>
-            </div>
-          </div>
+        <section className="hidden lg:col-span-7 lg:flex lg:items-center lg:justify-center">
+          <Finance3DScene />
         </section>
 
         {/* Cột phải (5/12): Khung Đăng nhập / Đăng ký */}

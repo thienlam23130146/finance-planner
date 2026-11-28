@@ -26,7 +26,9 @@ export default async function BudgetsPage() {
 
   const [budgets, monthlyExpenses] = await Promise.all([
     prisma.categoryBudget.findMany({
-      where: { userId: user.id },
+      where: { userId: user.id,
+        category: { not: "SALARY" },
+       },
       orderBy: { category: "asc" },
     }),
     prisma.transaction.groupBy({
@@ -35,6 +37,7 @@ export default async function BudgetsPage() {
       where: {
         userId: user.id,
         type: "EXPENSE",
+        category: { not: "SALARY" },
         date: { gte: startOfMonth, lt: startOfNextMonth },
       },
     }),

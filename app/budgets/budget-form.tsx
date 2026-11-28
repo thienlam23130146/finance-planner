@@ -27,7 +27,6 @@ export function BudgetForm() {
           <option value="FOOD">Ăn uống</option>
           <option value="TRANSPORT">Di chuyển</option>
           <option value="OTHER">Khác</option>
-          <option value="SALARY">Lương</option>
         </select>
       </div>
 
