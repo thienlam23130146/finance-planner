@@ -1,31 +1,19 @@
-## Phiên làm việc ngày 26/11/2026: Xây dựng ứng dụng quản lý tài chính cá nhân (finance-planner) với Next.js 16, Prisma 7, Zod và Better Auth
-- **Công cụ sử dụng:** Google Gemini
-- **Mục đích:** Thiết lập cơ sở dữ liệu Neon PostgreSQL với Prisma 7, xây dựng các trang Dashboard, Transactions, Login, phát triển trọn bộ tính năng Wishlist, và xử lý các lỗi tương thích trên Next.js 16 và React 19.
-- **Tóm tắt các câu hỏi (Prompts) đã dùng:**
-  1. Hỏi trình tự cấu hình `prisma.config.ts`, chạy `migrate`, `generate` và sửa lỗi kiểu dữ liệu TypeScript trong `prisma/seed.ts`.
-  2. Hỏi cách kiểm tra nhanh hàm định dạng tiền tệ `formatVND` trên Console và sửa lỗi cú pháp ở trang `app/dashboard/page.tsx`.
-  3. Hỏi cách cài đặt `zod`, khai báo `transactionSchema`, `FormState`, và xử lý lỗi prerender (`Cache Components`) của Next.js 16 trên trang `/transactions`.
-  4. Hỏi cách thêm ràng buộc không cho chọn ngày tương lai (`.refine()`) vào `transactionSchema` và bổ sung bộ lọc theo danh mục (`Category`) vào `TransactionFilters`.
-  5. Hỏi nguyên nhân `FormEvent` bị gạch bỏ (deprecated) trong React 19 và cách tạo nút đăng xuất (`SignOutButton`) với Better Auth.
-  6. Yêu cầu xây dựng tính năng **Wishlist** hoàn chỉnh, tách riêng `WishlistFormState`, sửa hàm `readValues()` nhận `schema` tương ứng, và thêm nút điều hướng qua lại giữa `/transactions` và `/wishlist`.
-- **Giải pháp từ AI & Hành động áp dụng thực tế:**
-  - Cấu hình `prisma.config.ts`, chạy đồng bộ migration lên Neon PostgreSQL, sinh Prisma Client vào `generated/prisma` và sửa lỗi kiểu dữ liệu Enum để chạy thành công `npx prisma db seed`.
-  - Sửa lỗi cú pháp ở `app/dashboard/page.tsx` và tắt `cacheComponents` cùng `partialPrefetching` trong `next.config.ts` để khắc phục lỗi chặn prerender dữ liệu động trên Next.js 16.
-  - Bổ sung `.refine()` kiểm tra ngày không vượt quá ngày hiện tại trong `lib/validation.ts` và thêm `<select>` lọc theo `Category` trong `app/transactions/transaction-filters.tsx`.
-  - Thay thế `FormEvent` bằng `SubmitEvent<HTMLFormElement>` theo chuẩn React 19 tại `app/login/page.tsx` và tạo component `SignOutButton` gọi `authClient.signOut()`.
-  - Xây dựng trọn bộ module `/wishlist` (`actions.ts`, `wishlist-form.tsx`, `page.tsx`) hỗ trợ thêm mục tiêu, đối chiếu số dư, đánh dấu "Đã mua" tự động ghi nhận khoản chi (`EXPENSE`) và xóa chống IDOR; tách riêng `WishlistFormState`, nâng cấp `readValues(formData, schema)` để đọc động theo từng schema và gắn `<Link>` chuyển trang hai chiều giữa `/transactions` và `/wishlist`.
+# AI_LOG – Nhật ký sử dụng AI
 
-  ## Phiên làm việc ngày 29/11/2026: Hoàn thiện kiểm thử mốc tiết kiệm, tích hợp GitHub OAuth, đồng bộ giao diện Responsive và Deploy lên Vercel
-- **Công cụ sử dụng:** Google Gemini
-- **Mục đích:** Sửa lỗi unit test và biến truyền vào `MilestoneNotifier`, đưa ứng dụng `finance-planner` lên Vercel, tích hợp đăng nhập bằng GitHub và thiết kế lại toàn bộ giao diện theo tông màu tối (Dark Mode) thích ứng đa màn hình.
-- **Tóm tắt các câu hỏi (Prompts) đã dùng:**
-  1. Gửi log lỗi `AssertionError` khi chạy `npx tsx --test lib/milestone.test.ts` ở test case thứ 4.
-  2. Gửi code `app/wishlist/page.tsx` và `app/dashboard/page.tsx` để xử lý lỗi báo đỏ thiếu biến ở thẻ `<MilestoneNotifier />`.
-  3. Gửi ảnh cấu trúc thư mục dự án và màn hình Vercel (`New Project`, `No Production Deployment`, `Deployments`) để nhờ hướng dẫn cấu hình và kích hoạt deploy web.
-  4. Hỏi cách thay trang mặc định của Next.js bằng giao diện đăng nhập từ `app/login/page.tsx` có sẵn và bổ sung nút đăng nhập bằng GitHub.
-  5. Gửi code 3 trang `transactions`, `dashboard`, `wishlist` yêu cầu thiết kế lại giao diện đồng bộ, xếp dọc trên điện thoại và mở rộng chia cột ngang trên màn hình rộng.
-- **Giải pháp từ AI & Hành động áp dụng thực tế:**
-  - **Sửa lỗi kiểm thử & TypeScript:** Cô lập phần tử `[sampleItems[0]]` trong `lib/milestone.test.ts` để đạt `4/4 pass`; truyền đúng cặp biến `items`/`soDu` tại `app/wishlist/page.tsx` và `wishlistItems`/`balance` tại `app/dashboard/page.tsx`.
-  - **Cấu hình & kích hoạt Vercel:** Ghi đè `Build Command` thành `npx prisma generate && npm run build`, khai báo đầy đủ biến môi trường (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`) và đẩy commit lên nhánh `master` (`git push origin HEAD:master`) để khởi chạy bản Production.
-  - **Xác thực GitHub OAuth & Trang chủ:** Thêm `socialProviders.github` vào `lib/auth.ts`, bổ sung nút đăng nhập GitHub trong `app/login/page.tsx` và xuất lại component này tại `app/page.tsx`.
-  - **Đồng bộ giao diện Responsive:** Áp dụng bảng màu tối (`zinc-950`/`emerald`), thẻ thống kê nhanh và lưới tự thích ứng (`max-w-6xl`, `grid-cols-1` trên mobile và `lg:grid-cols-12` chia 2 cột ngang trên màn hình rộng) cho toàn bộ các trang.
+> Mức AI của bài này: Mức 3 (xem Hướng dẫn sử dụng AI của môn học).
+> Khai báo trung thực không bị trừ điểm. Không khai báo = vi phạm liêm chính học thuật.
+
+| Ngày | Công cụ | Việc nhờ AI | Prompt (tóm tắt) | Kết quả dùng thế nào | Mình đã kiểm chứng / sửa gì | Commit/PR |
+|---|---|---|---|---|---|---|
+| 2026-11-26 | Google Gemini | Cấu hình Prisma 7 với Neon PostgreSQL, xử lý lỗi prerender Next.js 16 và chuẩn hóa Zod validation | Hỏi trình tự `prisma.config.ts`, `migrate`/`seed`, lỗi `Cache Components` ở `/transactions`, thêm `.refine()` chặn ngày tương lai và bộ lọc `Category` | Dùng cấu hình `prisma.config.ts`, tắt `cacheComponents` & `partialPrefetching` trong `next.config.ts`, thêm `.refine()` trong `lib/validation.ts` và `<select>` lọc danh mục | Tự chạy `npx prisma migrate dev`, `npx prisma db seed`, kiểm tra dữ liệu trên Neon Console và nhập thử ngày tương lai để xác nhận báo lỗi | — |
+| 2026-11-26 | Google Gemini | Cập nhật sự kiện form React 19, nút đăng xuất và xây dựng trọn bộ tính năng Wishlist | Hỏi lỗi `FormEvent` deprecated, cách tạo `SignOutButton` và yêu cầu viết module `/wishlist` tách `WishlistFormState`, nâng cấp `readValues()` | Thay `FormEvent` bằng `SubmitEvent<HTMLFormElement>`, tạo `SignOutButton`, xây dựng `wishlist/actions.ts`, `wishlist-form.tsx`, `page.tsx` và gắn `<Link>` điều hướng 2 chiều | Kiểm thử thực tế luồng thêm/xóa chống IDOR, bấm "Đã mua" kiểm tra tự động tạo giao dịch `EXPENSE` và trừ đúng số dư | — |
+| 2026-11-29 | Google Gemini | Sửa lỗi unit test `milestone.test.ts` và lỗi truyền biến ở `<MilestoneNotifier />` | Gửi log lỗi `AssertionError` ở test case 4 và code `wishlist/page.tsx`, `dashboard/page.tsx` | Cô lập phần tử `[sampleItems[0]]` trong `lib/milestone.test.ts` và truyền đúng cặp prop `items`/`soDu`, `wishlistItems`/`balance` | Chạy `npx tsx --test lib/milestone.test.ts` xác nhận `4/4 pass`; kiểm tra hết báo đỏ TypeScript trên VS Code | — |
+| 2026-11-29 | Google Gemini | Cấu hình deploy Vercel, tích hợp GitHub OAuth và trang trí giao diện Responsive | Gửi ảnh cấu trúc thư mục, màn hình Vercel (`No Production Deployment`) và code `login`, `dashboard`, `transactions`, `wishlist` | Đổi `Build Command` thành `npx prisma generate && npm run build`, thêm `socialProviders.github` vào `lib/auth.ts`, xuất `LoginPage` tại `app/page.tsx` và chia lưới 2 cột `lg:grid-cols-12` | Khai báo biến môi trường trên Vercel, push nhánh `master` và đăng nhập thử bằng GitHub trên domain production | — |
+| 2026-11-29 | Google Gemini | Thêm nút đổi giao diện Sáng/Tối hiệu ứng bung vòng tròn và biểu đồ cột so sánh 6 tháng | Gửi `layout.tsx`, `globals.css`, `prisma/schema.prisma`, `lib/finance.ts`, `expense-pie-chart.tsx` để đồng bộ theme và biểu đồ | Tạo `ThemeToggle` dùng View Transitions API (`clip-path: circle()`), viết hàm thuần `summarizeLastMonths` và component `MonthlyComparisonChart` (`ComposedChart`) | Sửa thẻ `<script>` thuần sang `next/script` để hết cảnh báo React 19; sửa lỗi ký tự `- {` trong `globals.css`; bỏ `TagFilter` dư thừa; đối chiếu số liệu 6 tháng với DB | — |
+
+## Tự đánh giá cuối bài
+- **Phần mình tự làm hoàn toàn:** Thiết kế schema cơ sở dữ liệu (`Transaction`, `WishlistItem`, các bảng xác thực), viết các hàm xử lý nghiệp vụ thuần (`formatVND`, `getDateRange`, `wishlistProgress`, `crossedMilestones`), cấu hình database Neon, GitHub OAuth App, biến môi trường Vercel và kiểm thử toàn bộ luồng dữ liệu thực tế trên trình duyệt.
+- **Phần AI giúp nhiều nhất và mình đã hiểu nó thế nào:** AI hỗ trợ nhanh việc xử lý các thay đổi mới của Next.js 16 (tắt `cacheComponents` cho route động) và React 19 (`SubmitEvent`), tổ chức Server Actions kèm giao dịch `$transaction` khi mua Wishlist, thiết kế bố cục responsive 2 cột (`grid-cols-12`), cơ chế chuyển Sáng/Tối qua class `.dark` kết hợp View Transitions API (`clip-path: circle()`), và gom nhóm dữ liệu 6 tháng qua một truy vấn Prisma duy nhất (`summarizeLastMonths`).
+- **Một lần AI sai và cách mình phát hiện:**
+  1. AI chèn trực tiếp thẻ `<script>` thuần vào `app/layout.tsx` để khởi tạo theme khiến React 19 báo cảnh báo trên Console (*"Encountered a script tag while rendering React component"*); mình đã phát hiện khi chạy dev server và chuyển sang dùng `Script` của `next/script` với `strategy="beforeInteractive"`.
+  2. AI tự đề xuất thêm component `TagFilter` vào trang Giao dịch và Wishlist trong khi dự án không sử dụng bộ lọc này; mình đã rà soát và gỡ bỏ để giữ mã nguồn gọn gàng.
